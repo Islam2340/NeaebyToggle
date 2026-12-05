@@ -17,10 +17,18 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Generate Gradle Wrapper & Build
+      - name: Build with Gradle Wrapper
         run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" >/dev/null
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          for bin in "$SDK_ROOT"/cmdline-tools/*/bin "$SDK_ROOT"/cmdline-tools/latest/bin; do
+            if [ -d "$bin" ]; then
+              export PATH="$bin:$PATH"
+            fi
+          done
+          if command -v sdkmanager >/dev/null 2>&1; then
+            (yes || true) | sdkmanager --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
+            sdkmanager --sdk_root="$SDK_ROOT" "platforms;android-34" "build-tools;34.0.0" >/dev/null 2>&1 || true
+          fi
           gradle wrapper --gradle-version 8.7
           chmod +x gradlew
           ./gradlew assembleDebug
