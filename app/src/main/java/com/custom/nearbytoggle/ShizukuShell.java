@@ -5,8 +5,8 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.lang.reflect.Method;
 import rikka.shizuku.Shizuku;
-import rikka.shizuku.ShizukuRemoteProcess;
 
 public class ShizukuShell {
     public static final String PREFS = "toggle_prefs";
@@ -35,7 +35,11 @@ public class ShizukuShell {
     public static String runCommand(String cmd) {
         if (!isShizukuReady()) return "NO_SHIZUKU";
         try {
-            ShizukuRemoteProcess p = Shizuku.newProcess(new String[]{"sh", "-c", cmd}, null, null);
+            Method newProcess = Shizuku.class.getDeclaredMethod(
+                    "newProcess", String[].class, String[].class, String.class);
+            newProcess.setAccessible(true);
+            Process p = (Process) newProcess.invoke(null, new String[]{"sh", "-c", cmd}, null, null);
+
             BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream()));
             StringBuilder out = new StringBuilder();
             String line;
